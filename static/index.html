@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DNS & Email Deliverability Monitoring Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .check-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .results {
+            margin-top: 20px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-card h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+
+        .status-present { background: #d4edda; color: #155724; }
+        .status-missing { background: #fff3cd; color: #856404; }
+        .status-error { background: #f8d7da; color: #721c24; }
+        .status-clean { background: #d4edda; color: #155724; }
+        .status-listed { background: #f8d7da; color: #721c24; }
+
+        .score {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .score.good { color: #28a745; }
+        .score.warning { color: #ffc107; }
+        .score.bad { color: #dc3545; }
+
+        .check-detail {
+            margin: 10px 0;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 1.2em;
+            color: #666;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .record-value {
+            font-family: 'Courier New', monospace;
+            background: #e9ecef;
+            padding: 8px;
+            border-radius: 4px;
+            margin: 5px 0;
+            word-break: break-all;
+        }
+
+        .severity-critical { border-left-color: #dc3545; }
+        .severity-high { border-left-color: #fd7e14; }
+        .severity-medium { border-left-color: #ffc107; }
+        .severity-low { border-left-color: #28a745; }
+
+        .info-text {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 DNS & Email Deliverability Monitor</h1>
+            <p class="subtitle">Check DNS records, email authentication, and deliverability status</p>
+        </header>
+
+        <div class="check-section">
+            <h2 style="margin-bottom: 20px;">Domain Check</h2>
+            <div class="input-group">
+                <input type="text" id="domainInput" placeholder="Enter domain (e.g., example.com)" />
+            </div>
+            <div class="button-group">
+                <button onclick="checkDNS()">Check DNS Records</button>
+                <button onclick="checkEmail()">Check Email Deliverability</button>
+                <button onclick="checkFull()">Full Check (DNS + Email)</button>
+            </div>
+
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        function getDomain() {
+            const domain = document.getElementById('domainInput').value.trim();
+            if (!domain) {
+                alert('Please enter a domain name');
+                return null;
+            }
+            return domain.replace(/^https?:\/\//, '').replace(/\/$/, '');
+        }
+
+        function showLoading() {
+            document.getElementById('results').innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>Checking domain...</p>
+                </div>
+            `;
+        }
+
+        function getScoreClass(score) {
+            if (score >= 80) return 'good';
+            if (score >= 60) return 'warning';
+            return 'bad';
+        }
+
+        function getStatusClass(status) {
+            return `status-${status}`;
+        }
+
+        function getSeverityClass(severity) {
+            return `severity-${severity}`;
+        }
+
+        async function checkDNS() {
+            const domain = getDomain();
+            if (!domain) return;
+
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/check/dns/${domain}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayDNSResults(data.results);
+                } else {
+                    displayError(data.error);
+                }
+            } catch (error) {
+                displayError(error.message);
+            }
+        }
+
+        async function checkEmail() {
+            const domain = getDomain();
+            if (!domain) return;
+
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/check/email/${domain}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayEmailResults(data.results);
+                } else {
+                    displayError(data.error);
+                }
+            } catch (error) {
+                displayError(error.message);
+            }
+        }
+
+        async function checkFull() {
+            const domain = getDomain();
+            if (!domain) return;
+
+            showLoading();
+
+            try {
+                const response = await fetch(`/api/check/full/${domain}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    displayFullResults(data.results);
+                } else {
+                    displayError(data.error);
+                }
+            } catch (error) {
+                displayError(error.message);
+            }
+        }
+
+        function displayDNSResults(results) {
+            const checks = results.checks;
+            const score = results.health_score;
+
+            let html = `
+                <div class="result-card">
+                    <h3>DNS Health Score</h3>
+                    <div class="score ${getScoreClass(score)}">${score}/100</div>
+                </div>
+            `;
+
+            // SPF
+            if (checks.spf) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.spf.severity)}">
+                        <h3>SPF Record</h3>
+                        <span class="${getStatusClass(checks.spf.status)} status-badge">${checks.spf.status}</span>
+                        <p class="info-text">${checks.spf.message}</p>
+                        ${checks.spf.record ? `<div class="record-value">${checks.spf.record}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            // DMARC
+            if (checks.dmarc) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.dmarc.severity)}">
+                        <h3>DMARC Record</h3>
+                        <span class="${getStatusClass(checks.dmarc.status)} status-badge">${checks.dmarc.status}</span>
+                        <p class="info-text">${checks.dmarc.message}</p>
+                        ${checks.dmarc.record ? `<div class="record-value">${checks.dmarc.record}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            // MX
+            if (checks.mx) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.mx.severity)}">
+                        <h3>MX Records</h3>
+                        <span class="${getStatusClass(checks.mx.status)} status-badge">${checks.mx.status}</span>
+                        <p class="info-text">${checks.mx.message}</p>
+                        ${checks.mx.records.length > 0 ? 
+                            checks.mx.records.map(mx => `<div class="record-value">Priority: ${mx.priority} - ${mx.host}</div>`).join('') 
+                            : ''}
+                    </div>
+                `;
+            }
+
+            document.getElementById('results').innerHTML = html;
+        }
+
+        function displayEmailResults(results) {
+            const checks = results.checks;
+            const score = results.deliverability_score;
+
+            let html = `
+                <div class="result-card">
+                    <h3>Email Deliverability Score</h3>
+                    <div class="score ${getScoreClass(score)}">${score}/100</div>
+                </div>
+            `;
+
+            // DKIM
+            if (checks.dkim) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.dkim.severity)}">
+                        <h3>DKIM Records</h3>
+                        <span class="${getStatusClass(checks.dkim.status)} status-badge">${checks.dkim.status}</span>
+                        <p class="info-text">${checks.dkim.message}</p>
+                        ${checks.dkim.selectors && checks.dkim.selectors.length > 0 ? 
+                            checks.dkim.selectors.map(sel => `<div class="record-value">Selector: ${sel.selector}</div>`).join('') 
+                            : ''}
+                    </div>
+                `;
+            }
+
+            // Blacklist
+            if (checks.blacklist) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.blacklist.severity)}">
+                        <h3>Blacklist Status</h3>
+                        <span class="${getStatusClass(checks.blacklist.status)} status-badge">${checks.blacklist.status}</span>
+                        <p class="info-text">${checks.blacklist.message}</p>
+                    </div>
+                `;
+            }
+
+            // SMTP
+            if (checks.smtp) {
+                html += `
+                    <div class="result-card ${getSeverityClass(checks.smtp.severity)}">
+                        <h3>SMTP Connectivity</h3>
+                        <span class="${getStatusClass(checks.smtp.status)} status-badge">${checks.smtp.status}</span>
+                        <p class="info-text">${checks.smtp.message}</p>
+                    </div>
+                `;
+            }
+
+            document.getElementById('results').innerHTML = html;
+        }
+
+        function displayFullResults(results) {
+            let html = '';
+            
+            if (results.dns) {
+                html += '<h2 style="margin: 20px 0 10px 0; color: #333;">DNS Records</h2>';
+                const dnsScore = results.dns.health_score;
+                html += `
+                    <div class="result-card">
+                        <h3>DNS Health Score</h3>
+                        <div class="score ${getScoreClass(dnsScore)}">${dnsScore}/100</div>
+                    </div>
+                `;
+                
+                // Add DNS checks (simplified)
+                Object.keys(results.dns.checks).forEach(key => {
+                    const check = results.dns.checks[key];
+                    html += `
+                        <div class="result-card ${getSeverityClass(check.severity)}">
+                            <h3>${key.toUpperCase()}</h3>
+                            <span class="${getStatusClass(check.status)} status-badge">${check.status}</span>
+                            <p class="info-text">${check.message}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            if (results.email) {
+                html += '<h2 style="margin: 20px 0 10px 0; color: #333;">Email Deliverability</h2>';
+                const emailScore = results.email.deliverability_score;
+                html += `
+                    <div class="result-card">
+                        <h3>Deliverability Score</h3>
+                        <div class="score ${getScoreClass(emailScore)}">${emailScore}/100</div>
+                    </div>
+                `;
+                
+                // Add email checks (simplified)
+                Object.keys(results.email.checks).forEach(key => {
+                    const check = results.email.checks[key];
+                    html += `
+                        <div class="result-card ${getSeverityClass(check.severity)}">
+                            <h3>${key.toUpperCase()}</h3>
+                            <span class="${getStatusClass(check.status)} status-badge">${check.status}</span>
+                            <p class="info-text">${check.message}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            document.getElementById('results').innerHTML = html;
+        }
+
+        function displayError(error) {
+            document.getElementById('results').innerHTML = `
+                <div class="result-card severity-critical">
+                    <h3>Error</h3>
+                    <p>${error}</p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
