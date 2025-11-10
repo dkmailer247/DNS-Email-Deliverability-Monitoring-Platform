@@ -74,11 +74,18 @@ def check_dns(domain):
             'results': results,
             'timestamp': datetime.utcnow().isoformat()
         })
+    except ValueError as e:
+        # Log the full error but return sanitized message
+        logger.error(f"Validation error checking DNS for {domain}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error checking DNS for {domain}: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while checking DNS records'
         }), 500
 
 
@@ -98,11 +105,17 @@ def check_email_deliverability(domain):
             'results': results,
             'timestamp': datetime.utcnow().isoformat()
         })
+    except ValueError as e:
+        logger.error(f"Validation error checking email deliverability for {domain}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error checking email deliverability for {domain}: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while checking email deliverability'
         }), 500
 
 
@@ -129,11 +142,17 @@ def check_full(domain):
             'results': combined_results,
             'timestamp': datetime.utcnow().isoformat()
         })
+    except ValueError as e:
+        logger.error(f"Validation error performing full check for {domain}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error performing full check for {domain}: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while performing the check'
         }), 500
 
 
@@ -149,11 +168,17 @@ def get_history(domain):
             'domain': domain,
             'history': history
         })
+    except ValueError as e:
+        logger.error(f"Validation error retrieving history for {domain}: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error retrieving history for {domain}: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while retrieving history'
         }), 500
 
 
@@ -170,7 +195,7 @@ def list_domains():
         logger.error(f"Error listing domains: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while listing domains'
         }), 500
 
 
@@ -194,11 +219,17 @@ def add_monitor():
             'message': f'Domain {domain} added to monitoring',
             'domain': domain
         })
+    except ValueError as e:
+        logger.error(f"Validation error adding domain to monitoring: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error adding domain to monitoring: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while adding domain to monitoring'
         }), 500
 
 
@@ -212,14 +243,25 @@ def remove_monitor(domain):
             'success': True,
             'message': f'Domain {domain} removed from monitoring'
         })
+    except ValueError as e:
+        logger.error(f"Validation error removing domain from monitoring: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': 'Invalid domain name format'
+        }), 400
     except Exception as e:
         logger.error(f"Error removing domain from monitoring: {str(e)}")
         return jsonify({
             'success': False,
-            'error': str(e)
+            'error': 'An error occurred while removing domain from monitoring'
         }), 500
 
 
 if __name__ == '__main__':
     port = int(os.getenv('PORT', 5000))
-    app.run(host='0.0.0.0', port=port, debug=True)
+    debug_mode = os.getenv('FLASK_ENV', 'production') == 'development'
+    
+    if debug_mode:
+        logger.warning("Running in debug mode - DO NOT use in production!")
+    
+    app.run(host='0.0.0.0', port=port, debug=debug_mode)

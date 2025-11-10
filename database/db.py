@@ -25,7 +25,20 @@ class Database:
             logger.info(f"Created data directory: {self.data_dir}")
     
     def _get_domain_file(self, domain):
-        """Get file path for domain data"""
+        """Get file path for domain data
+        
+        Security: Domain names are validated against a strict regex pattern
+        to prevent path traversal attacks. Only alphanumeric characters, dots,
+        and hyphens are allowed, and path separators are explicitly rejected.
+        """
+        # Sanitize domain name to prevent path traversal
+        import re
+        # Only allow alphanumeric, dots, and hyphens in domain names
+        if not re.match(r'^[a-zA-Z0-9.-]+$', domain):
+            raise ValueError("Invalid domain name format")
+        # Prevent path traversal
+        if '..' in domain or '/' in domain or '\\' in domain:
+            raise ValueError("Invalid domain name format")
         safe_domain = domain.replace('.', '_')
         return os.path.join(self.data_dir, f'{safe_domain}.json')
     
